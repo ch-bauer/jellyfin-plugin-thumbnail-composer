@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Thumbnail Composer local preview</title>
+  <link rel="stylesheet" href="../src/Jellyfin.Plugin.ThumbnailComposer/Web/thumbnailcomposer.css">
+  <style>
+    body{margin:0;padding:3rem;color:#f4f4f4;background:#151921;font:16px Arial,sans-serif}
+    .formDialog{max-width:760px;margin:auto;padding:2rem;border-radius:.5rem;background:#232936}
+    .imageEditor-buttons{display:flex;align-items:center;gap:1rem}
+    .imageEditorCard{display:inline-block;width:180px;height:110px;margin:1rem .5rem 1rem 0;border-radius:.4rem;background:#3a4659}
+  </style>
+  <script>
+    const backdrop = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#384a6b"/><stop offset="1" stop-color="#976d62"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#g)"/><circle cx="1450" cy="250" r="145" fill="#ffd08a"/><path d="M0 1080 600 340l650 740ZM700 1080 1400 460l550 620Z" fill="#1f334a"/></svg>`;
+    const logo = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="220"><text x="400" y="160" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="105" fill="white">DEMO FILM</text></svg>`;
+    window.ApiClient = {
+      getItemImageInfos: () => Promise.resolve([
+        {ImageType:'Backdrop',ImageIndex:0,Width:1920,Height:1080},
+        {ImageType:'Logo',ImageIndex:0,Width:800,Height:220}
+      ]),
+      getScaledImageUrl: (_id, options) => 'data:image/svg+xml,' + encodeURIComponent(options.type === 'Backdrop' ? backdrop : logo),
+      uploadItemImage: (_id, type) => { if (type !== 'Thumb') throw Error('Wrong image type'); return Promise.resolve(); }
+    };
+  </script>
+</head>
+<body>
+  <div class="formDialog">
+    <h1>Edit images / Bilder bearbeiten</h1>
+    <div id="imagesContainer"><div class="imageEditor-buttons"><h2>Images</h2></div>
+      <div id="images"><div class="imageEditorCard" data-id="12345678901234567890123456789012" data-imagetype="Logo">Logo</div></div></div>
+    <div id="backdropsContainer"><h2>Backdrops</h2><div id="backdrops"><div class="imageEditorCard" data-id="12345678901234567890123456789012" data-imagetype="Backdrop">Backdrop</div></div></div>
+  </div>
+  <script src="../src/Jellyfin.Plugin.ThumbnailComposer/Web/thumbnailcomposer.js"></script>
+</body>
+</html>

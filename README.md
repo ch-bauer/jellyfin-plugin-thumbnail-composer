@@ -1,7 +1,12 @@
 <div align="center">
   <img src="images/icon.png" alt="Thumbnail Composer icon" width="128" />
-  <h1>Thumbnail Composer for Jellyfin</h1>
+  <h1>Thumbnail Composer for Jellyfin (Proof of Concept)</h1>
 </div>
+
+> [!CAUTION]
+> **This is a proof of concept, written with AI.** It is provided for testing, with no
+> guarantee of support, bug fixes or troubleshooting. Test it before relying on it on a
+> production server.
 
 Thumbnail Composer adds **Compose thumbnail** to Jellyfin Web's **Edit images / Bilder bearbeiten** dialog. It creates a standard Jellyfin **Thumb / Miniaturansicht** image for the selected item.
 
@@ -35,9 +40,26 @@ Install **Thumbnail Composer**, restart Jellyfin, and refresh the browser. Insta
 
 For a manual install, extract `thumbnail-composer_1.0.0.0.zip` into its own folder under Jellyfin's `plugins` directory, then restart Jellyfin.
 
+Common plugin directories are `/config/plugins/` in the official Docker image and
+`%ProgramData%\Jellyfin\Server\plugins\` on Windows.
+
 ## Build
 
 With the .NET 9 SDK and Node.js installed, run `./build.ps1`. The package is written to `dist/`.
+
+GitHub Actions builds and tests every push. A matching `v*` tag creates a release zip
+and updates the checksum in `manifest.json`.
+
+## How it works
+
+At Jellyfin startup, the plugin registers an `index.html` transformation with File
+Transformation. The injected browser script adds a composer control to Jellyfin Web's
+existing image editor. It loads the item's saved Backdrop and Logo images through the
+Jellyfin API, combines the selected sources on a canvas, then uploads the finished
+JPEG as image type `Thumb` using Jellyfin's normal image upload method.
+
+The plugin does not change Jellyfin Web files on disk and does not run an external
+image-processing service.
 
 ## License
 
