@@ -1,0 +1,21 @@
+[
+  {
+    "guid": "3cc6ccaa-1c11-4929-b70e-e11807bbfe4c",
+    "name": "Thumbnail Composer",
+    "description": "Create a Jellyfin thumbnail from a chosen backdrop and a freely positioned logo.",
+    "overview": "Compose an item's Thumb image in Jellyfin Web.",
+    "owner": "Christian",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/ch-bauer/jellyfin-plugin-thumbnail-composer/main/images/icon.png",
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "changelog": "Initial thumbnail composer with saved, uploaded, and linked backdrop and logo sources.",
+        "targetAbi": "10.11.11.0",
+        "sourceUrl": "https://github.com/ch-bauer/jellyfin-plugin-thumbnail-composer/releases/download/v1.0.0.0/thumbnail-composer_1.0.0.0.zip",
+        "checksum": "",
+        "timestamp": "2026-12-10T00:00:00Z"
+      }
+    ]
+  }
+]

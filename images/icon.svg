@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Thumbnail Composer">
+  <defs>
+    <linearGradient id="base" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#a158c4"/>
+      <stop offset=".54" stop-color="#5e7dd0"/>
+      <stop offset="1" stop-color="#09aee0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="105" fill="url(#base)"/>
+  <rect x="151" y="125" width="275" height="183" rx="28" fill="#fff" opacity=".28"/>
+  <rect x="121" y="143" width="275" height="183" rx="28" fill="#fff" opacity=".47"/>
+  <rect x="79" y="164" width="315" height="202" rx="29" fill="#fff"/>
+  <rect x="106" y="190" width="261" height="150" rx="12" fill="#7191d2"/>
+  <circle cx="300" cy="231" r="23" fill="#fff" opacity=".82"/>
+  <path d="M107 340 187 239l66 76 41-48 73 73Z" fill="#fff"/>
+  <rect x="264" y="285" width="170" height="96" rx="25" fill="#fff"/>
+  <path d="m300 333 23-25 23 25-23 25Z" fill="#6c7dce"/>
+  <path d="M356 350h45" stroke="#6c7dce" stroke-width="15" stroke-linecap="round"/>
+</svg>

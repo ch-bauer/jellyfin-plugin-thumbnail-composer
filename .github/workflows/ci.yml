@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 9.0.x
+      - name: Test composer
+        run: node --test tests/composer.test.js
+      - name: Build plugin
+        run: dotnet publish src/Jellyfin.Plugin.ThumbnailComposer -c Release -o publish
+      - name: Upload plugin
+        uses: actions/upload-artifact@v7
+        with:
+          name: thumbnail-composer-${{ github.sha }}
+          path: |
+            publish/Jellyfin.Plugin.ThumbnailComposer.dll
+            meta.json
+          if-no-files-found: error

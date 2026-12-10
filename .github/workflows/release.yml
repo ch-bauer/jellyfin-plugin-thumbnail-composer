@@ -1,0 +1,65 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 9.0.x
+      - name: Validate version
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          test "$VERSION" = "$(jq -r '.version' meta.json)"
+          test "$VERSION" = "$(sed -n 's:.*<AssemblyVersion>\(.*\)</AssemblyVersion>.*:\1:p' src/Jellyfin.Plugin.ThumbnailComposer/Jellyfin.Plugin.ThumbnailComposer.csproj)"
+      - name: Test composer
+        run: node --test tests/composer.test.js
+      - name: Build plugin
+        run: dotnet publish src/Jellyfin.Plugin.ThumbnailComposer -c Release -o publish
+      - name: Package
+        id: package
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          PACKAGE="thumbnail-composer_${VERSION}.zip"
+          mkdir package
+          cp publish/Jellyfin.Plugin.ThumbnailComposer.dll meta.json package/
+          find package -type f -exec touch -t 198001010000 {} +
+          (cd package && zip -X -r "../${PACKAGE}" ./*)
+          CHECKSUM="$(md5sum "$PACKAGE" | cut -d' ' -f1)"
+          echo "package=$PACKAGE" >> "$GITHUB_OUTPUT"
+          echo "checksum=$CHECKSUM" >> "$GITHUB_OUTPUT"
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: ${{ steps.package.outputs.package }}
+          generate_release_notes: true
+      - name: Update plugin repository checksum
+        shell: bash
+        env:
+          VERSION: ${{ github.ref_name }}
+          CHECKSUM: ${{ steps.package.outputs.checksum }}
+        run: |
+          VERSION="${VERSION#v}"
+          git switch main
+          jq --arg version "$VERSION" --arg checksum "$CHECKSUM" \
+            '.[0].versions |= map(if .version == $version then .checksum = $checksum else . end)' \
+            manifest.json > manifest.tmp
+          mv manifest.tmp manifest.json
+          if git diff --quiet -- manifest.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "Update manifest checksum for v${VERSION} [skip ci]"
+          git push origin main
