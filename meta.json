@@ -1,6 +1,6 @@
 {
   "category": "General",
-  "changelog": "Closes the image editor before composing and offers Jellyfin's remote artwork for backgrounds and logos.",
+  "changelog": "Loads selected provider artwork through Jellyfin so the browser can compose it without cross-origin image errors.",
   "description": "Create a Jellyfin thumbnail from a chosen backdrop and a freely positioned logo.",
   "guid": "3cc6ccaa-1c11-4929-b70e-e11807bbfe4c",
   "imageUrl": "https://raw.githubusercontent.com/ch-bauer/jellyfin-plugin-thumbnail-composer/main/images/icon.png",
@@ -9,7 +9,7 @@
   "owner": "Christian",
   "targetAbi": "10.11.11.0",
   "timestamp": "2026-12-10T00:00:00.000Z",
-  "version": "1.0.1.0",
+  "version": "1.0.2.0",
   "status": "Active",
   "autoUpdate": false
 }

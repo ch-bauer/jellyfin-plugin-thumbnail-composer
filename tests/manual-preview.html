@@ -28,8 +28,18 @@
         ],
         TotalRecordCount: type === 'Backdrop' ? 2 : 1
       }),
+      getUrl: route => location.origin + '/' + route,
+      accessToken: () => 'preview-token',
       getScaledImageUrl: (_id, options) => 'data:image/svg+xml,' + encodeURIComponent(options.type === 'Backdrop' ? backdrop : logo),
       uploadItemImage: (_id, type) => { if (type !== 'Thumb') throw Error('Wrong image type'); return Promise.resolve(); }
+    };
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (url, options) => {
+      if (url.startsWith(location.origin + '/ThumbnailComposer/Artwork?')) {
+        const selected = new URL(url).searchParams.get('imageUrl');
+        return originalFetch(selected, options);
+      }
+      return originalFetch(url, options);
     };
   </script>
 </head>

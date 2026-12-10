@@ -20,7 +20,7 @@ Thumbnail Composer adds **Compose thumbnail** to Jellyfin Web's **Edit images / 
 
 The output is a 1920 × 1080 JPEG. The original backdrop and logo are not changed. Saving a new thumbnail updates the item's existing Thumb image if it has one. The browser sends the generated image through Jellyfin's normal image upload API; no media file is modified.
 
-Image URLs work when the source host allows browser image access (CORS). If a URL cannot be loaded, download the image and use the file upload option.
+Artwork chosen from Jellyfin's provider list is fetched by the Jellyfin server and loaded through the plugin, avoiding browser image-host restrictions. A directly entered image URL still needs browser image access (CORS). If a direct URL cannot be loaded, download the image and use the file upload option.
 
 ## Requirements
 
@@ -38,7 +38,7 @@ https://raw.githubusercontent.com/ch-bauer/jellyfin-plugin-thumbnail-composer/ma
 
 Install **Thumbnail Composer**, restart Jellyfin, and refresh the browser. Install File Transformation first if it is not already present.
 
-For a manual install, extract `thumbnail-composer_1.0.1.0.zip` into its own folder under Jellyfin's `plugins` directory, then restart Jellyfin.
+For a manual install, extract `thumbnail-composer_1.0.2.0.zip` into its own folder under Jellyfin's `plugins` directory, then restart Jellyfin.
 
 Common plugin directories are `/config/plugins/` in the official Docker image and
 `%ProgramData%\Jellyfin\Server\plugins\` on Windows.
@@ -55,7 +55,7 @@ and updates the checksum in `manifest.json`.
 At Jellyfin startup, the plugin registers an `index.html` transformation with File
 Transformation. The injected browser script adds a composer control to Jellyfin Web's
 existing image editor. It retrieves both the item's saved images and Jellyfin's available
-remote Backdrop and Logo artwork through the Jellyfin API, combines the selected sources on a canvas, then uploads the finished
+remote Backdrop and Logo artwork through the Jellyfin API. Selected provider images are fetched by the plugin only after Jellyfin confirms they belong to the item's provider list. The browser combines the selected sources on a canvas, then uploads the finished
 JPEG as image type `Thumb` using Jellyfin's normal image upload method.
 
 The plugin does not change Jellyfin Web files on disk and does not run an external

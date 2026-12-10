@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const file = path.join(__dirname, '../src/Jellyfin.Plugin.ThumbnailComposer/Web/thumbnailcomposer.js');
 const source = fs.readFileSync(file, 'utf8').replace(/\}\)\(\);\s*$/, `
-globalThis.composerTest = { draw, save, logoSize, getItemId, closeImageEditor, clamp, imageUrl };
+globalThis.composerTest = { draw, save, logoSize, getItemId, closeImageEditor, clamp, imageUrl, loadJellyfinImage, remoteArtworkUrl };
 })();`);
 
 function setup() {
@@ -95,4 +95,34 @@ test('opening the composer closes Jellyfin’s image editor first', async () => 
     };
     await api.closeImageEditor(editor);
     assert.equal(closed, true);
+});
+
+test('provider artwork is fetched through the authenticated Jellyfin route before canvas use', async () => {
+    const { api, context } = setup();
+    const requests = [];
+    const apiClient = {
+        accessToken: () => 'test-token',
+        getUrl: route => 'https://jellyfin.example/' + route
+    };
+    const providerUrl = 'https://image.tmdb.org/t/p/original/a.png';
+    const proxyUrl = api.remoteArtworkUrl(apiClient, 'item-123', 'logo', providerUrl);
+    assert.equal(proxyUrl, 'https://jellyfin.example/ThumbnailComposer/Artwork?itemId=item-123&type=Logo&imageUrl=' + encodeURIComponent(providerUrl));
+    context.fetch = (url, options) => {
+        requests.push({ url, options });
+        return Promise.resolve({ ok: true, blob: () => Promise.resolve({ type: 'image/png' }) });
+    };
+    context.URL = {
+        createObjectURL: () => 'blob:test-image',
+        revokeObjectURL: url => requests.push({ revoked: url })
+    };
+    context.Image = class {
+        naturalWidth = 1920;
+        naturalHeight = 1080;
+        set src(value) { this.loadedFrom = value; this.onload(); }
+    };
+    const image = await api.loadJellyfinImage(apiClient, proxyUrl);
+    assert.equal(requests[0].url, proxyUrl);
+    assert.equal(requests[0].options.headers.Authorization, 'MediaBrowser Token="test-token"');
+    assert.equal(image.loadedFrom, 'blob:test-image');
+    assert.equal(requests[1].revoked, 'blob:test-image');
 });

@@ -77,6 +77,25 @@
         });
     }
 
+    function loadJellyfinImage(apiClient, url) {
+        return fetch(url, {
+            headers: { Authorization: 'MediaBrowser Token="' + apiClient.accessToken() + '"' }
+        }).then(function (response) {
+            if (!response.ok) throw new Error('Jellyfin could not fetch this image (HTTP ' + response.status + ').');
+            return response.blob();
+        }).then(function (blob) {
+            if (!blob.type.startsWith('image/')) throw new Error('The selected artwork is not an image.');
+            var objectUrl = URL.createObjectURL(blob);
+            return loadImage(objectUrl, false).finally(function () { URL.revokeObjectURL(objectUrl); });
+        });
+    }
+
+    function remoteArtworkUrl(apiClient, itemId, kind, sourceUrl) {
+        var type = kind === 'background' ? 'Backdrop' : 'Logo';
+        return apiClient.getUrl('ThumbnailComposer/Artwork') + '?itemId=' + encodeURIComponent(itemId) +
+            '&type=' + encodeURIComponent(type) + '&imageUrl=' + encodeURIComponent(sourceUrl);
+    }
+
     function clamp(value, low, high) {
         return Math.max(low, Math.min(high, value));
     }
@@ -165,19 +184,24 @@
         var remoteRequest = 0;
         var remotePage = 0;
         var remoteLimit = 6;
-        function setSource(sourceUrl, external) {
+        function setSource(sourceUrl, sourceKind) {
             var current = ++generation;
             slot.image = null;
             draw(state);
             state.status.textContent = 'Loading ' + label.toLowerCase() + '…';
-            loadImage(sourceUrl, external).then(function (image) {
+            var loading = sourceKind === 'remote'
+                ? loadJellyfinImage(state.apiClient, remoteArtworkUrl(state.apiClient, state.itemId, kind, sourceUrl))
+                : sourceKind === 'saved'
+                    ? loadJellyfinImage(state.apiClient, sourceUrl)
+                    : loadImage(sourceUrl, sourceKind === 'url');
+            loading.then(function (image) {
                 if (current !== generation) return;
                 slot.image = image;
                 state.status.textContent = '';
                 draw(state);
             }).catch(function (error) {
                 if (current !== generation) return;
-                state.status.textContent = error.message + (external ? ' If the image host blocks browser access, download the file and upload it instead.' : '');
+                state.status.textContent = error.message + (sourceKind === 'url' ? ' If the image host blocks browser access, download the file and upload it instead.' : '');
                 draw(state);
             });
         }
@@ -190,7 +214,7 @@
             state.status.textContent = '';
             draw(state);
             if (select.value.indexOf('saved:') === 0) {
-                setSource(imageUrl(state.apiClient, state.itemId, infos[Number(select.value.slice(6))]), true);
+                setSource(imageUrl(state.apiClient, state.itemId, infos[Number(select.value.slice(6))]), 'saved');
             } else if (select.value === 'upload' && file.files && file.files[0]) {
                 useFile();
             } else if (select.value === 'remote') {
@@ -235,7 +259,7 @@
                     card.addEventListener('click', function () {
                         remoteGrid.querySelectorAll('.tc-remote-card').forEach(function (item) { item.classList.remove('selected'); });
                         card.classList.add('selected');
-                        setSource(parsed.href, true);
+                        setSource(sourceUrl, 'remote');
                     });
                     remoteGrid.appendChild(card);
                 });
@@ -264,7 +288,7 @@
             }
             if (slot.objectUrl) URL.revokeObjectURL(slot.objectUrl);
             slot.objectUrl = URL.createObjectURL(picked);
-            setSource(slot.objectUrl, false);
+            setSource(slot.objectUrl, 'upload');
         }
         function useUrl() {
             var parsed;
@@ -273,7 +297,7 @@
                 state.status.textContent = 'Enter a complete HTTP or HTTPS image URL.';
                 return;
             }
-            setSource(parsed.href, true);
+            setSource(parsed.href, 'url');
         }
         select.addEventListener('change', change);
         file.addEventListener('change', useFile);
