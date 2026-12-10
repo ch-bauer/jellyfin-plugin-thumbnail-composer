@@ -120,10 +120,10 @@
         var select = document.createElement('select');
         select.className = 'tc-select';
         select.setAttribute('aria-label', label);
-        if (!infos.length) select.appendChild(option('', 'Choose a source'));
+        select.appendChild(option('remote', 'Browse Jellyfin artwork…'));
         infos.forEach(function (info, index) {
             select.appendChild(option('saved:' + index,
-                (kind === 'background' ? 'Backdrop ' : 'Logo ') + (index + 1) +
+                'Saved ' + (kind === 'background' ? 'backdrop ' : 'logo ') + (index + 1) +
                 (info.Width && info.Height ? ' · ' + info.Width + ' × ' + info.Height : '')));
         });
         select.appendChild(option('upload', 'Upload image…'));
@@ -151,8 +151,20 @@
         urlRow.appendChild(load);
         row.appendChild(urlRow);
 
+        var remote = text('div', 'tc-remote', '');
+        var remoteStatus = text('p', 'tc-remote-status', '');
+        var remoteGrid = text('div', 'tc-remote-grid', '');
+        var remotePager = text('div', 'tc-remote-pager', '');
+        remote.appendChild(remoteStatus);
+        remote.appendChild(remoteGrid);
+        remote.appendChild(remotePager);
+        row.appendChild(remote);
+
         var slot = state[kind];
         var generation = 0;
+        var remoteRequest = 0;
+        var remotePage = 0;
+        var remoteLimit = 6;
         function setSource(sourceUrl, external) {
             var current = ++generation;
             slot.image = null;
@@ -174,13 +186,75 @@
             slot.image = null;
             file.hidden = select.value !== 'upload';
             urlRow.hidden = select.value !== 'url';
+            remote.hidden = select.value !== 'remote';
             state.status.textContent = '';
             draw(state);
             if (select.value.indexOf('saved:') === 0) {
                 setSource(imageUrl(state.apiClient, state.itemId, infos[Number(select.value.slice(6))]), true);
             } else if (select.value === 'upload' && file.files && file.files[0]) {
                 useFile();
+            } else if (select.value === 'remote') {
+                loadRemotePage(0);
             }
+        }
+        function loadRemotePage(page) {
+            var request = ++remoteRequest;
+            remotePage = page;
+            remoteStatus.textContent = 'Searching Jellyfin artwork…';
+            remoteGrid.replaceChildren();
+            remotePager.replaceChildren();
+            if (typeof state.apiClient.getAvailableRemoteImages !== 'function') {
+                remoteStatus.textContent = 'Jellyfin artwork search is unavailable in this client.';
+                return;
+            }
+            state.apiClient.getAvailableRemoteImages({
+                itemId: state.itemId,
+                type: kind === 'background' ? 'Backdrop' : 'Logo',
+                startIndex: page * remoteLimit,
+                limit: remoteLimit,
+                IncludeAllLanguages: true
+            }).then(function (result) {
+                if (request !== remoteRequest || select.value !== 'remote' || state.closed) return;
+                var images = result.Images || result.images || [];
+                var total = Number(result.TotalRecordCount || result.totalRecordCount || 0);
+                remoteStatus.textContent = images.length ? 'Select an image from Jellyfin’s artwork providers.' : 'No artwork found for this item. Try a saved image, upload, or URL.';
+                images.forEach(function (info) {
+                    var sourceUrl = info.Url || info.url;
+                    var parsed;
+                    try { parsed = new URL(sourceUrl); } catch (error) { return; }
+                    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return;
+                    var card = text('button', 'tc-remote-card', '');
+                    card.type = 'button';
+                    var preview = document.createElement('img');
+                    preview.src = parsed.href;
+                    preview.alt = '';
+                    preview.loading = 'lazy';
+                    card.appendChild(preview);
+                    var name = info.ProviderName || info.providerName || 'Jellyfin';
+                    card.appendChild(text('span', '', name + (info.Width && info.Height ? ' · ' + info.Width + ' × ' + info.Height : '')));
+                    card.addEventListener('click', function () {
+                        remoteGrid.querySelectorAll('.tc-remote-card').forEach(function (item) { item.classList.remove('selected'); });
+                        card.classList.add('selected');
+                        setSource(parsed.href, true);
+                    });
+                    remoteGrid.appendChild(card);
+                });
+                var previous = text('button', 'tc-secondary', 'Previous');
+                previous.type = 'button';
+                previous.disabled = page === 0;
+                previous.addEventListener('click', function () { loadRemotePage(page - 1); });
+                var next = text('button', 'tc-secondary', 'Next');
+                next.type = 'button';
+                next.disabled = total ? (page + 1) * remoteLimit >= total : images.length < remoteLimit;
+                next.addEventListener('click', function () { loadRemotePage(page + 1); });
+                remotePager.appendChild(previous);
+                remotePager.appendChild(text('span', '', total ? (page + 1) + ' / ' + Math.ceil(total / remoteLimit) : 'Page ' + (page + 1)));
+                remotePager.appendChild(next);
+            }).catch(function (error) {
+                if (request !== remoteRequest || state.closed) return;
+                remoteStatus.textContent = 'Jellyfin artwork search failed. Try a saved image, upload, or URL.';
+                console.error('[Thumbnail Composer]', error);
+            });
         }
         function useFile() {
             var picked = file.files && file.files[0];
@@ -207,7 +281,8 @@
         url.addEventListener('keydown', function (event) {
             if (event.key === 'Enter') { event.preventDefault(); useUrl(); }
         });
-        if (infos.length) { select.value = 'saved:0'; change(); }
+        select.value = 'remote';
+        change();
         return row;
     }
 
@@ -287,7 +362,7 @@
         }, 'image/jpeg', 0.92);
     }
 
-    function showComposer(editor, itemId, apiClient, infos) {
+    function showComposer(itemId, apiClient, infos) {
         var overlay = text('div', 'tc-overlay', '');
         var dialog = text('section', 'tc-dialog', '');
         dialog.setAttribute('role', 'dialog');
@@ -357,6 +432,24 @@
         closeButton.focus();
     }
 
+    function closeImageEditor(editor) {
+        return new Promise(function (resolve) {
+            var finished = false;
+            var timer = setTimeout(done, 600);
+            function done() {
+                if (finished) return;
+                finished = true;
+                clearTimeout(timer);
+                resolve();
+            }
+            editor.addEventListener('close', done, { once: true });
+            var closeButton = editor.querySelector('.btnCancel');
+            if (closeButton) closeButton.click();
+            else if (typeof editor.close === 'function') editor.close();
+            else done();
+        });
+    }
+
     function openComposer(editor) {
         var itemId = getItemId(editor);
         var apiClient = window.ApiClient;
@@ -364,9 +457,14 @@
             window.alert('Thumbnail Composer could not identify this item. Wait for its images to load and try again.');
             return;
         }
+        var button = editor.querySelector('.tc-open');
+        if (button) button.disabled = true;
         apiClient.getItemImageInfos(itemId).then(function (infos) {
-            showComposer(editor, itemId, apiClient, infos || []);
+            return closeImageEditor(editor).then(function () {
+                showComposer(itemId, apiClient, infos || []);
+            });
         }).catch(function (error) {
+            if (button) button.disabled = false;
             console.error('[Thumbnail Composer]', error);
             window.alert('Thumbnail Composer could not load this item’s images.');
         });

@@ -13,8 +13,8 @@ Thumbnail Composer adds **Compose thumbnail** to Jellyfin Web's **Edit images / 
 ## Use
 
 1. Open a movie, series, season, or other item in Jellyfin Web and choose **Edit images**.
-2. Select **Compose thumbnail**.
-3. Choose a backdrop and a logo already saved on the item, upload either image from your device, or enter an image URL.
+2. Select **Compose thumbnail**. The image editor closes and the composer opens in its place.
+3. Choose a backdrop and a logo from Jellyfin's artwork provider results. You can also use images already saved on the item, upload either image from your device, or enter an image URL.
 4. Drag or click the preview to position the logo. Use arrow keys for fine movement and the slider to change its size.
 5. Select **Save as thumbnail**. Reopen **Edit images** to see the new Thumb card.
 
@@ -38,7 +38,7 @@ https://raw.githubusercontent.com/ch-bauer/jellyfin-plugin-thumbnail-composer/ma
 
 Install **Thumbnail Composer**, restart Jellyfin, and refresh the browser. Install File Transformation first if it is not already present.
 
-For a manual install, extract `thumbnail-composer_1.0.0.0.zip` into its own folder under Jellyfin's `plugins` directory, then restart Jellyfin.
+For a manual install, extract `thumbnail-composer_1.0.1.0.zip` into its own folder under Jellyfin's `plugins` directory, then restart Jellyfin.
 
 Common plugin directories are `/config/plugins/` in the official Docker image and
 `%ProgramData%\Jellyfin\Server\plugins\` on Windows.
@@ -54,8 +54,8 @@ and updates the checksum in `manifest.json`.
 
 At Jellyfin startup, the plugin registers an `index.html` transformation with File
 Transformation. The injected browser script adds a composer control to Jellyfin Web's
-existing image editor. It loads the item's saved Backdrop and Logo images through the
-Jellyfin API, combines the selected sources on a canvas, then uploads the finished
+existing image editor. It retrieves both the item's saved images and Jellyfin's available
+remote Backdrop and Logo artwork through the Jellyfin API, combines the selected sources on a canvas, then uploads the finished
 JPEG as image type `Thumb` using Jellyfin's normal image upload method.
 
 The plugin does not change Jellyfin Web files on disk and does not run an external

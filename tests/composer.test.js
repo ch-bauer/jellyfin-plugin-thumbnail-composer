@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const file = path.join(__dirname, '../src/Jellyfin.Plugin.ThumbnailComposer/Web/thumbnailcomposer.js');
 const source = fs.readFileSync(file, 'utf8').replace(/\}\)\(\);\s*$/, `
-globalThis.composerTest = { draw, save, logoSize, getItemId, clamp, imageUrl };
+globalThis.composerTest = { draw, save, logoSize, getItemId, closeImageEditor, clamp, imageUrl };
 })();`);
 
 function setup() {
@@ -14,6 +14,8 @@ function setup() {
         document: { readyState: 'loading', addEventListener() {} },
         window: { location: { hash: '', search: '' } },
         File: class { constructor(parts, name, options) { this.parts = parts; this.name = name; this.type = options.type; } },
+        setTimeout,
+        clearTimeout,
         console
     };
     vm.runInNewContext(source, context, { filename: file });
@@ -78,4 +80,19 @@ test('image editor item ID comes from Jellyfin image cards', () => {
     const editor = { querySelector() { return { dataset: { id: 'real-item-id' } }; } };
     context.window.location.hash = '#/details?id=other-id';
     assert.equal(api.getItemId(editor), 'real-item-id');
+});
+
+test('opening the composer closes Jellyfin’s image editor first', async () => {
+    const { api } = setup();
+    let closed = false;
+    let onClose;
+    const editor = {
+        addEventListener(name, callback) { assert.equal(name, 'close'); onClose = callback; },
+        querySelector(selector) {
+            assert.equal(selector, '.btnCancel');
+            return { click() { closed = true; onClose(); } };
+        }
+    };
+    await api.closeImageEditor(editor);
+    assert.equal(closed, true);
 });

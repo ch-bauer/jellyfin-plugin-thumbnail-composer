@@ -19,6 +19,15 @@
         {ImageType:'Backdrop',ImageIndex:0,Width:1920,Height:1080},
         {ImageType:'Logo',ImageIndex:0,Width:800,Height:220}
       ]),
+      getAvailableRemoteImages: ({type}) => Promise.resolve({
+        Images: type === 'Backdrop' ? [
+          {Url: location.origin + '/tests/remote-backdrop.svg', ProviderName: 'TheMovieDB', Width: 1920, Height: 1080},
+          {Url: location.origin + '/tests/remote-backdrop-2.svg', ProviderName: 'Fanart', Width: 1920, Height: 1080}
+        ] : [
+          {Url: location.origin + '/tests/remote-logo.svg', ProviderName: 'TheMovieDB', Width: 1000, Height: 300}
+        ],
+        TotalRecordCount: type === 'Backdrop' ? 2 : 1
+      }),
       getScaledImageUrl: (_id, options) => 'data:image/svg+xml,' + encodeURIComponent(options.type === 'Backdrop' ? backdrop : logo),
       uploadItemImage: (_id, type) => { if (type !== 'Thumb') throw Error('Wrong image type'); return Promise.resolve(); }
     };
@@ -26,7 +35,7 @@
 </head>
 <body>
   <div class="formDialog">
-    <h1>Edit images / Bilder bearbeiten</h1>
+    <h1>Edit images / Bilder bearbeiten</h1><button class="btnCancel" onclick="this.closest('.formDialog').dispatchEvent(new Event('close'));this.closest('.formDialog').remove()">Close image editor</button>
     <div id="imagesContainer"><div class="imageEditor-buttons"><h2>Images</h2></div>
       <div id="images"><div class="imageEditorCard" data-id="12345678901234567890123456789012" data-imagetype="Logo">Logo</div></div></div>
     <div id="backdropsContainer"><h2>Backdrops</h2><div id="backdrops"><div class="imageEditorCard" data-id="12345678901234567890123456789012" data-imagetype="Backdrop">Backdrop</div></div></div>
